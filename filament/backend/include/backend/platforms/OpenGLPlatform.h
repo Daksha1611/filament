@@ -481,6 +481,15 @@ public:
      * this thread. This must be called from the same thread where createContext() was called.
      */
     virtual void releaseContext() noexcept;
+
+    /**
+     * Returns true if the OpenGL context has been lost (for example, EGL_CONTEXT_LOST).
+     * May be called from shader compiler worker threads, so overrides must be thread-safe.
+     * The default implementation returns false.
+     *
+     * @return true if the context is known to be lost, false otherwise.
+     */
+    virtual bool isContextLost() const noexcept;
 };
 
 } // namespace filament
