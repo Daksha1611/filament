@@ -176,6 +176,11 @@ std::vector<uint8_t> makeDenseStrideOverflowGlb(uint64_t byteStride, bool stride
 // (e.g. 1000 or -1 to reproduce issue #10192).
 std::vector<uint8_t> makeMaterialVariantsMappingGlb(int extraVariantIndex);
 
+// Builds a single-triangle GLB with TEXCOORD_0 and TEXCOORD_1. The base color texture view says
+// texCoord 0, but its KHR_texture_transform overrides that with texCoord 1. The normal texture
+// uses texCoord 0 and has no transform.
+std::vector<uint8_t> makeTextureTransformTexCoordGlb();
+
 // Builds a skinned single-triangle GLB with 1 joint (translated by (2, 0, 0), identity IBM) whose
 // JOINTS_0 (UNSIGNED_SHORT VEC4) first influence on each vertex is set to `jointIndex` (with weight
 // 1.0). Setting `jointIndex >= 1` (e.g. 1 or 65535) reproduces issue #10191 when

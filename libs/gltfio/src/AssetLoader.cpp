@@ -1641,7 +1641,10 @@ MaterialKey FAssetLoader::getMaterialKey(const cgltf_material* inputMat, bool ve
         (hasDiffuseTransmission && dtConfig.diffuse_transmission_texture.has_transform) ||
         (hasDiffuseTransmission && dtConfig.diffuse_transmission_color_texture.has_transform);
 
-    auto const clampTexCoord = [](cgltf_int texcoord) -> uint8_t {
+    // KHR_texture_transform can override the texCoord of the texture view it extends.
+    auto const clampTexCoord = [](cgltf_texture_view const& view) -> uint8_t {
+        cgltf_int const texcoord = view.has_transform && view.transform.has_texcoord
+                ? view.transform.texcoord : view.texcoord;
         return uint8_t(std::clamp(texcoord, 0, cgltf_int(UvMapSize - 1)));
     };
 
@@ -1654,27 +1657,27 @@ MaterialKey FAssetLoader::getMaterialKey(const cgltf_material* inputMat, bool ve
         .hasOcclusionTexture = inputMat->occlusion_texture.texture != nullptr,
         .hasEmissiveTexture = inputMat->emissive_texture.texture != nullptr,
         .enableDiagnostics = mDiagnosticsEnabled,
-        .baseColorUV = clampTexCoord(baseColorTexture->texcoord),
+        .baseColorUV = clampTexCoord(*baseColorTexture),
         .hasClearCoatTexture = ccConfig.clearcoat_texture.texture != nullptr,
-        .clearCoatUV = clampTexCoord(ccConfig.clearcoat_texture.texcoord),
+        .clearCoatUV = clampTexCoord(ccConfig.clearcoat_texture),
         .hasClearCoatRoughnessTexture = ccConfig.clearcoat_roughness_texture.texture != nullptr,
-        .clearCoatRoughnessUV = clampTexCoord(ccConfig.clearcoat_roughness_texture.texcoord),
+        .clearCoatRoughnessUV = clampTexCoord(ccConfig.clearcoat_roughness_texture),
         .hasClearCoatNormalTexture = ccConfig.clearcoat_normal_texture.texture != nullptr,
-        .clearCoatNormalUV = clampTexCoord(ccConfig.clearcoat_normal_texture.texcoord),
+        .clearCoatNormalUV = clampTexCoord(ccConfig.clearcoat_normal_texture),
         .hasClearCoat = !!inputMat->has_clearcoat,
         .hasTransmission = !!inputMat->has_transmission,
         .hasTextureTransforms = hasTextureTransforms,
-        .emissiveUV = clampTexCoord(inputMat->emissive_texture.texcoord),
-        .aoUV = clampTexCoord(inputMat->occlusion_texture.texcoord),
-        .normalUV = clampTexCoord(inputMat->normal_texture.texcoord),
+        .emissiveUV = clampTexCoord(inputMat->emissive_texture),
+        .aoUV = clampTexCoord(inputMat->occlusion_texture),
+        .normalUV = clampTexCoord(inputMat->normal_texture),
         .hasTransmissionTexture = trConfig.transmission_texture.texture != nullptr,
-        .transmissionUV = clampTexCoord(trConfig.transmission_texture.texcoord),
+        .transmissionUV = clampTexCoord(trConfig.transmission_texture),
         .hasSheenColorTexture = shConfig.sheen_color_texture.texture != nullptr,
-        .sheenColorUV = clampTexCoord(shConfig.sheen_color_texture.texcoord),
+        .sheenColorUV = clampTexCoord(shConfig.sheen_color_texture),
         .hasSheenRoughnessTexture = shConfig.sheen_roughness_texture.texture != nullptr,
-        .sheenRoughnessUV = clampTexCoord(shConfig.sheen_roughness_texture.texcoord),
+        .sheenRoughnessUV = clampTexCoord(shConfig.sheen_roughness_texture),
         .hasVolumeThicknessTexture = vlConfig.thickness_texture.texture != nullptr,
-        .volumeThicknessUV = clampTexCoord(vlConfig.thickness_texture.texcoord),
+        .volumeThicknessUV = clampTexCoord(vlConfig.thickness_texture),
         .hasSheen = !!inputMat->has_sheen,
         .hasIOR = !!inputMat->has_ior,
         .hasVolume = !!inputMat->has_volume,
@@ -1683,24 +1686,24 @@ MaterialKey FAssetLoader::getMaterialKey(const cgltf_material* inputMat, bool ve
         .hasSpecularTexture = spConfig.specular_texture.texture != nullptr,
         .hasSpecularColorTexture = spConfig.specular_color_texture.texture != nullptr,
         .hasRetroreflection = hasRetroreflection,
-        .specularTextureUV = clampTexCoord(spConfig.specular_texture.texcoord),
-        .specularColorTextureUV = clampTexCoord(spConfig.specular_color_texture.texcoord),
+        .specularTextureUV = clampTexCoord(spConfig.specular_texture),
+        .specularColorTextureUV = clampTexCoord(spConfig.specular_color_texture),
         .hasRetroreflectionTexture =
                 hasRetroreflection && rrConfig.retroreflection_texture.texture != nullptr,
-        .retroreflectionUV = clampTexCoord(rrConfig.retroreflection_texture.texcoord),
+        .retroreflectionUV = clampTexCoord(rrConfig.retroreflection_texture),
         .hasIridescenceTexture =
                 hasIridescence && irConfig.iridescence_texture.texture != nullptr,
-        .iridescenceUV = clampTexCoord(irConfig.iridescence_texture.texcoord),
+        .iridescenceUV = clampTexCoord(irConfig.iridescence_texture),
         .hasIridescenceThicknessTexture =
                 hasIridescence && irConfig.iridescence_thickness_texture.texture != nullptr,
-        .iridescenceThicknessUV = clampTexCoord(irConfig.iridescence_thickness_texture.texcoord),
+        .iridescenceThicknessUV = clampTexCoord(irConfig.iridescence_thickness_texture),
         .hasIridescence = hasIridescence,
-        .anisotropyUV = clampTexCoord(anConfig.anisotropy_texture.texcoord),
+        .anisotropyUV = clampTexCoord(anConfig.anisotropy_texture),
         .hasAnisotropyTexture = hasAnisotropy && anConfig.anisotropy_texture.texture != nullptr,
-        .diffuseTransmissionUV = clampTexCoord(dtConfig.diffuse_transmission_texture.texcoord),
+        .diffuseTransmissionUV = clampTexCoord(dtConfig.diffuse_transmission_texture),
         .hasAnisotropy = hasAnisotropy,
         .diffuseTransmissionColorUV =
-                clampTexCoord(dtConfig.diffuse_transmission_color_texture.texcoord),
+                clampTexCoord(dtConfig.diffuse_transmission_color_texture),
         .hasDiffuseTransmissionTexture = hasDiffuseTransmission &&
                 dtConfig.diffuse_transmission_texture.texture != nullptr,
         .hasDiffuseTransmissionColorTexture = hasDiffuseTransmission &&
@@ -1713,16 +1716,16 @@ MaterialKey FAssetLoader::getMaterialKey(const cgltf_material* inputMat, bool ve
         if (sgConfig.diffuse_texture.texture) {
             *baseColorTexture = sgConfig.diffuse_texture;
             matkey.hasBaseColorTexture = true;
-            matkey.baseColorUV = clampTexCoord(baseColorTexture->texcoord);
+            matkey.baseColorUV = clampTexCoord(*baseColorTexture);
         }
         if (sgConfig.specular_glossiness_texture.texture) {
             *metallicRoughnessTexture = sgConfig.specular_glossiness_texture;
             matkey.hasSpecularGlossinessTexture = true;
-            matkey.specularGlossinessUV = clampTexCoord(metallicRoughnessTexture->texcoord);
+            matkey.specularGlossinessUV = clampTexCoord(*metallicRoughnessTexture);
         }
     } else {
         matkey.hasMetallicRoughnessTexture = metallicRoughnessTexture->texture != nullptr;
-        matkey.metallicRoughnessUV = clampTexCoord(metallicRoughnessTexture->texcoord);
+        matkey.metallicRoughnessUV = clampTexCoord(*metallicRoughnessTexture);
     }
 
     switch (inputMat->alpha_mode) {

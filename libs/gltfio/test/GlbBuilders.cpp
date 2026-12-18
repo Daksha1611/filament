@@ -1141,6 +1141,35 @@ std::vector<uint8_t> makeMaterialVariantsMappingGlb(int extraVariantIndex) {
     return assembleGlb(std::move(json), std::move(bin));
 }
 
+std::vector<uint8_t> makeTextureTransformTexCoordGlb() {
+    std::string json =
+            R"({"asset":{"version":"2.0"},)"
+            R"("extensionsUsed":["KHR_texture_transform"],)"
+            R"("scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0}],)"
+            R"("textures":[{},{}],)"
+            R"("materials":[{"name":"override","pbrMetallicRoughness":{)"
+            R"("baseColorTexture":{"index":0,"texCoord":0,)"
+            R"("extensions":{"KHR_texture_transform":{"texCoord":1}}}},)"
+            R"("normalTexture":{"index":1,"texCoord":0}}],)"
+            R"("meshes":[{"primitives":[{"attributes":{"POSITION":0,"TEXCOORD_0":1,)"
+            R"("TEXCOORD_1":2},"material":0}]}],)"
+            R"("accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3",)"
+            R"("min":[0,0,0],"max":[1,1,0]},)"
+            R"({"bufferView":1,"componentType":5126,"count":3,"type":"VEC2"},)"
+            R"({"bufferView":2,"componentType":5126,"count":3,"type":"VEC2"}],)"
+            R"("bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36},)"
+            R"({"buffer":0,"byteOffset":36,"byteLength":24},)"
+            R"({"buffer":0,"byteOffset":60,"byteLength":24}],)"
+            R"("buffers":[{"byteLength":84}]})";
+
+    std::vector<uint8_t> bin(84, 0);
+    float* fbin = reinterpret_cast<float*>(bin.data());
+    fbin[3] = 1.0f;
+    fbin[7] = 1.0f;
+
+    return assembleGlb(std::move(json), std::move(bin));
+}
+
 std::vector<uint8_t> makeSkinnedJointIndexGlb(uint16_t jointIndex) {
     // Layout of the binary buffer (192 bytes):
     //   [0..36):    3 x float3 POSITION: (0,0,0), (1,0,0), (0,1,0)

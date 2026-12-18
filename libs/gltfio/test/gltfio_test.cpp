@@ -37,7 +37,9 @@
 
 #include <filament/Box.h>
 #include <filament/Engine.h>
+#include <filament/Material.h>
 #include <filament/MaterialEnums.h>
+#include <filament/MaterialInstance.h>
 #include <filament/RenderableManager.h>
 #include <filament/TransformManager.h>
 
@@ -3853,6 +3855,32 @@ TEST_F(glTFIOTest, UnsupportedPrimitiveTypeIsRejected) {
             AssetLoader::destroy(&loader);
         }
     }
+}
+
+// The texCoord of a KHR_texture_transform takes precedence over the texCoord of the texture view
+// it extends. Here the base color texture is moved to TEXCOORD_1, so it must not share a UV slot
+// with the normal texture, which reads TEXCOORD_0.
+TEST_F(glTFIOTest, TextureTransformOverridesTexCoord) {
+    AssetLoader* loader = AssetLoader::create({ mEngine, mMaterialProvider, mNameManager });
+    ASSERT_NE(loader, nullptr);
+
+    std::vector<uint8_t> const glb = makeTextureTransformTexCoordGlb();
+    FilamentAsset* const asset = loader->createAsset(glb.data(), uint32_t(glb.size()));
+    ASSERT_NE(asset, nullptr);
+    ASSERT_EQ(asset->getRenderableEntityCount(), 1u);
+
+    auto& rm = mEngine->getRenderableManager();
+    auto const ri = rm.getInstance(asset->getRenderableEntities()[0]);
+    MaterialInstance const* const mi = rm.getMaterialInstanceAt(ri, 0);
+    ASSERT_NE(mi, nullptr);
+
+    int32_t const baseColorIndex = mi->getParameter<int32_t>("baseColorIndex");
+    int32_t const normalIndex = mi->getParameter<int32_t>("normalIndex");
+    EXPECT_EQ(baseColorIndex, 0);
+    EXPECT_EQ(normalIndex, 1);
+
+    loader->destroyAsset(asset);
+    AssetLoader::destroy(&loader);
 }
 
 #undef EXPECT_FLOAT3_EQ
