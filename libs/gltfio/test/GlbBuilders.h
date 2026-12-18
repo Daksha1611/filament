@@ -176,6 +176,11 @@ std::vector<uint8_t> makeDenseStrideOverflowGlb(uint64_t byteStride, bool stride
 // (e.g. 1000 or -1 to reproduce issue #10192).
 std::vector<uint8_t> makeMaterialVariantsMappingGlb(int extraVariantIndex);
 
+// Builds a single-triangle GLB whose material uses KHR_materials_volume with a thickness texture.
+// The thickness texture is the only texture in the material, and it carries a KHR_texture_transform
+// with offset (0.25, 0.5), rotation 0 and scale (2, 3).
+std::vector<uint8_t> makeVolumeThicknessTransformGlb();
+
 // Builds a skinned single-triangle GLB with 1 joint (translated by (2, 0, 0), identity IBM) whose
 // JOINTS_0 (UNSIGNED_SHORT VEC4) first influence on each vertex is set to `jointIndex` (with weight
 // 1.0). Setting `jointIndex >= 1` (e.g. 1 or 65535) reproduces issue #10191 when

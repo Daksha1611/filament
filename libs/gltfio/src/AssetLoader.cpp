@@ -1632,6 +1632,7 @@ MaterialKey FAssetLoader::getMaterialKey(const cgltf_material* inputMat, bool ve
         shConfig.sheen_color_texture.has_transform ||
         shConfig.sheen_roughness_texture.has_transform ||
         trConfig.transmission_texture.has_transform ||
+        vlConfig.thickness_texture.has_transform ||
         spConfig.specular_color_texture.has_transform ||
         spConfig.specular_texture.has_transform ||
         (hasRetroreflection && rrConfig.retroreflection_texture.has_transform) ||

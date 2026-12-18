@@ -37,7 +37,9 @@
 
 #include <filament/Box.h>
 #include <filament/Engine.h>
+#include <filament/Material.h>
 #include <filament/MaterialEnums.h>
+#include <filament/MaterialInstance.h>
 #include <filament/RenderableManager.h>
 #include <filament/TransformManager.h>
 
@@ -49,6 +51,7 @@
 #include <utils/Panic.h>
 #include <utils/Path.h>
 
+#include <math/mat3.h>
 #include <math/mat4.h>
 #include <math/mathfwd.h>
 #include <math/vec3.h>
@@ -3853,6 +3856,37 @@ TEST_F(glTFIOTest, UnsupportedPrimitiveTypeIsRejected) {
             AssetLoader::destroy(&loader);
         }
     }
+}
+
+// A material whose only transformed texture is the KHR_materials_volume thickness texture must
+// still get its UV matrix.
+TEST_F(glTFIOTest, VolumeThicknessTextureTransform) {
+    AssetLoader* loader = AssetLoader::create({ mEngine, mMaterialProvider, mNameManager });
+    ASSERT_NE(loader, nullptr);
+
+    std::vector<uint8_t> const glb = makeVolumeThicknessTransformGlb();
+    FilamentAsset* const asset = loader->createAsset(glb.data(), uint32_t(glb.size()));
+    ASSERT_NE(asset, nullptr);
+    ASSERT_EQ(asset->getRenderableEntityCount(), 1u);
+
+    auto& rm = mEngine->getRenderableManager();
+    auto const ri = rm.getInstance(asset->getRenderableEntities()[0]);
+    MaterialInstance const* const mi = rm.getMaterialInstanceAt(ri, 0);
+    ASSERT_NE(mi, nullptr);
+    ASSERT_TRUE(mi->getMaterial()->hasParameter("volumeThicknessUvMatrix"));
+
+    float const offset[2] = { 0.25f, 0.5f };
+    float const scale[2] = { 2.0f, 3.0f };
+    mat3f const expected = matrixFromUvTransform(offset, 0.0f, scale);
+    mat3f const actual = mi->getParameter<mat3f>("volumeThicknessUvMatrix");
+    for (int c = 0; c < 3; c++) {
+        for (int r = 0; r < 3; r++) {
+            EXPECT_FLOAT_EQ(actual[c][r], expected[c][r]) << "column " << c << " row " << r;
+        }
+    }
+
+    loader->destroyAsset(asset);
+    AssetLoader::destroy(&loader);
 }
 
 #undef EXPECT_FLOAT3_EQ
