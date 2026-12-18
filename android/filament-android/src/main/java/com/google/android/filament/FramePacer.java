@@ -266,7 +266,10 @@ public class FramePacer {
     }
 
     public FrameStatus setupFrame(long frameTimeNanos, long vsyncPeriodNanos, @Nullable long[] hardwareTimelines, int timelineCount) {
-        return FrameStatus.from(nSetupFrame(getNativeObject(), frameTimeNanos, vsyncPeriodNanos, 0, hardwareTimelines, timelineCount));
+        if (timelineCount < 0 || (timelineCount > 0 && (hardwareTimelines == null || hardwareTimelines.length / 2 < timelineCount))) {
+            throw new IllegalArgumentException("hardwareTimelines must hold timelineCount (expectedPresentationTime, deadline) pairs");
+        }
+        return FrameStatus.from(nSetupFrame(getNativeObject(), frameTimeNanos, vsyncPeriodNanos, System.nanoTime(), hardwareTimelines, timelineCount));
     }
 
     public FrameStatus setupFrame(long frameTimeNanos, long vsyncPeriodNanos) {

@@ -514,7 +514,8 @@ def get_vsync_tick_convenience_java(indent_str: str, body_indent_str: str) -> st
 
     Generates three progressively simpler `setupFrame` overloads that omit `VsyncTick`
      fields (`latchTimeNanos`, `hardwareTimelines`, `vsyncPeriodNanos` defaulting to 60Hz
-    `16666666L`) and delegate to `nSetupFrame` or the 4-argument overload.
+    `16666666L`) and delegate to `nSetupFrame` or the 4-argument overload. Like
+    `VsyncTick.frameScheduleTime`, the frame schedule time defaults to `System.nanoTime()`.
 
     Args:
         indent_str: Method declaration indentation string (e.g. `'    '`).
@@ -525,7 +526,10 @@ def get_vsync_tick_convenience_java(indent_str: str, body_indent_str: str) -> st
     """
     return "\n".join([
         f"{indent_str}public FrameStatus setupFrame(long frameTimeNanos, long vsyncPeriodNanos, @Nullable long[] hardwareTimelines, int timelineCount) {{",
-        f"{body_indent_str}return FrameStatus.from(nSetupFrame(getNativeObject(), frameTimeNanos, vsyncPeriodNanos, 0, hardwareTimelines, timelineCount));",
+        f"{body_indent_str}if (timelineCount < 0 || (timelineCount > 0 && (hardwareTimelines == null || hardwareTimelines.length / 2 < timelineCount))) {{",
+        f"{body_indent_str}    throw new IllegalArgumentException(\"hardwareTimelines must hold timelineCount (expectedPresentationTime, deadline) pairs\");",
+        f"{body_indent_str}}}",
+        f"{body_indent_str}return FrameStatus.from(nSetupFrame(getNativeObject(), frameTimeNanos, vsyncPeriodNanos, System.nanoTime(), hardwareTimelines, timelineCount));",
         f"{indent_str}}}",
         "",
         f"{indent_str}public FrameStatus setupFrame(long frameTimeNanos, long vsyncPeriodNanos) {{",

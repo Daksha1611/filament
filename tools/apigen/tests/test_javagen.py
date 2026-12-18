@@ -1251,6 +1251,12 @@ class TestJavaGen(unittest.TestCase):
             self.assertIn("public void setTimelines(@Nullable HardwareTimeline[] timelines)", java_src)
             self.assertIn("public HardwareTimeline[] getTimelines()", java_src)
 
+            # Verify the raw-array overload uses the current time as the frame schedule time,
+            # like VsyncTick.frameScheduleTime does, and validates the timeline count.
+            self.assertIn("vsyncPeriodNanos, System.nanoTime(), hardwareTimelines, timelineCount)", java_src)
+            self.assertNotIn("vsyncPeriodNanos, 0, hardwareTimelines", java_src)
+            self.assertIn("hardwareTimelines.length / 2 < timelineCount", java_src)
+
             # Verify JNI C++ code unpacks and cleans up slice elements
             self.assertIn("jlong* tickTimelinesElements = nullptr;", cpp_src)
             self.assertIn("tickTimelinesElements = env->GetLongArrayElements(tickTimelines, nullptr);", cpp_src)
